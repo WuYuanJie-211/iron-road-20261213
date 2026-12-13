@@ -1,6 +1,6 @@
 // Mouse + keyboard. Clicks resolve against the hotspots render() recorded last frame;
 // keys mirror the same actions (1-9 cards, E end turn, M map, S skip, R restart, Enter start).
-import { EV_BLOCK, EV_CARD, EV_HEAL, EV_HIT, EV_LOSE, EV_TURN, EV_WIN, SCREEN_COMBAT, SCREEN_MAP, SCREEN_OVER, SCREEN_REWARD, SCREEN_TITLE } from './world.js';
+import { EV_BLOCK, EV_CARD, EV_HEAL, EV_HIT, EV_LOSE, EV_TURN, EV_WIN, SCREEN_COMBAT, SCREEN_MAP, SCREEN_OVER, SCREEN_REWARD, SCREEN_SHOP, SCREEN_TITLE } from './world.js';
 import { sfx, unlockAudio } from './audio.js';
 
 export function makeUi() {
@@ -48,6 +48,8 @@ export function bindInput(canvas, world, ui, toGameCoords) {
     else if (h.kind === 'room') playSfxFor(world.enterRoom(h.room));
     else if (h.kind === 'reward') playSfxFor(world.chooseReward(h.index));
     else if (h.kind === 'skip') playSfxFor(world.chooseReward(-1));
+    else if (h.kind === 'shopbuy') playSfxFor(world.shopBuy(h.buy));
+    else if (h.kind === 'shopleave') playSfxFor(world.leaveShop());
   });
 
   window.addEventListener('keydown', (e) => {
@@ -58,6 +60,13 @@ export function bindInput(canvas, world, ui, toGameCoords) {
     if (world.screen === SCREEN_REWARD) {
       if (key >= '1' && key <= '3') playSfxFor(world.chooseReward(Number(key) - 1));
       else if (key === 's') playSfxFor(world.chooseReward(-1));
+      return;
+    }
+    if (world.screen === SCREEN_SHOP) {
+      if (key === '1') playSfxFor(world.shopBuy('heal'));
+      else if (key === '2') playSfxFor(world.shopBuy('remove'));
+      else if (key === '3') playSfxFor(world.shopBuy('card'));
+      else if (key === 'l' || key === 'enter') playSfxFor(world.leaveShop());
       return;
     }
     if (world.screen === SCREEN_MAP) {

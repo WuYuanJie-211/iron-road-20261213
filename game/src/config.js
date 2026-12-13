@@ -79,11 +79,15 @@ export const ENEMIES = {
 export const MAP_ROWS = [
   [{ kind: 'fight', foes: ['hound'] }],
   [{ kind: 'fight', foes: ['hound', 'hound'] }, { kind: 'fight', foes: ['wraith'] }],
-  [{ kind: 'rest' }, { kind: 'fight', foes: ['golem'] }],
+  [{ kind: 'shop' }, { kind: 'fight', foes: ['golem'] }],
   [{ kind: 'elite', foes: ['golem', 'wraith'] }, { kind: 'fight', foes: ['wraith', 'hound'] }],
   [{ kind: 'rest' }],
   [{ kind: 'boss', foes: ['furnace'] }],
 ];
+
+/** The ember shop: embers won in fights buy healing, deck thinning, or a random card. */
+export const SHOP_PRICES = { heal: 2, remove: 3, card: 3 };
+export const SHOP_HEAL = 20;
 
 /** Score weights for the run summary. */
 export const SCORE = { room: 120, elite: 200, boss: 500, hpLeft: 6, ember: 25 };

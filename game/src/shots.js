@@ -60,8 +60,10 @@ export function stageShot(name, world) {
     return;
   }
   if (name === 'played') {
-    // Lead with the biggest attack so the frame shows damage dealt and energy spent,
-    // then one autopilot card; freeze mid-flight so the damage floater is still up.
+    // Let the FIGHT! banner finish first (it lives 1.4s), then lead with the biggest
+    // attack so the frame shows damage dealt and energy spent, then one autopilot card;
+    // freeze mid-flight so the damage floater is still up.
+    settle(world, 1.6);
     const atk = world.hand.map((c, i) => [c, i])
       .filter(([c]) => c.kind === 'attack' && c.cost <= world.player.energy)
       .sort((a, b) => b[0].dmg - a[0].dmg)[0];

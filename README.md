@@ -6,8 +6,9 @@
 
 Fight room to room along the last train line. Each turn you draw five cards and spend
 3 energy; enemies telegraph their next move, so every point of Block is a decision.
-Clear a room to draft a stronger card, rest at sidings, and beat the Furnace King in
-the final room to finish the run.
+Clear a room to draft a stronger card and win embers; spend embers at the shop on
+healing, deck thinning, or a blind draft, rest at sidings, and beat the Furnace King
+in the final room to finish the run.
 
 ## Play
 
@@ -21,6 +22,7 @@ Then visit http://localhost:8080.
 
 - Click a card, then click an enemy to attack. Keys 1–9 play cards.
 - `E` ends the turn, `M` peeks at the road map, `R` rides again after a run.
+- At the shop, keys 1–3 buy (heal ◆2, remove a card ◆3, buy a card ◆3), `L` leaves.
 - Block resets at the start of your turn. Strength powers last the whole fight.
 - Add `?seed=N` to replay a different run; the same seed always deals the same road.
 

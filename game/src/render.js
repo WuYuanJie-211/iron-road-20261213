@@ -1,7 +1,7 @@
 // IRON ROAD drawing: flat vector shapes, thick outlines, big numbers. One function per
 // screen; render() also records clickable hotspots into ui.hotspots for input.js.
-import { PALETTE, VIEW } from './config.js';
-import { SCREEN_COMBAT, SCREEN_MAP, SCREEN_OVER, SCREEN_REWARD, SCREEN_TITLE } from './world.js';
+import { PALETTE, SHOP_HEAL, SHOP_PRICES, VIEW } from './config.js';
+import { SCREEN_COMBAT, SCREEN_MAP, SCREEN_OVER, SCREEN_REWARD, SCREEN_SHOP, SCREEN_TITLE } from './world.js';
 
 const FONT = 'system-ui, "Segoe UI", Roboto, sans-serif';
 const KIND_COLOR = { attack: PALETTE.attack, block: PALETTE.block, skill: PALETTE.skill, power: PALETTE.power };
@@ -57,24 +57,46 @@ function drawPlayer(ctx, x, y, block) {
   ctx.save();
   ctx.translate(x, y);
   ctx.lineWidth = 5; ctx.strokeStyle = '#10141f'; ctx.lineJoin = 'round';
-  // cloak
+  // cloak with a belt line and gold clasp
   ctx.fillStyle = '#3e8ef7';
   ctx.beginPath(); ctx.moveTo(-34, 70); ctx.lineTo(-22, -18); ctx.lineTo(22, -18); ctx.lineTo(34, 70); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // helmet
+  ctx.strokeStyle = 'rgba(16,20,31,0.55)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-27, 34); ctx.lineTo(27, 34); ctx.stroke();
+  ctx.fillStyle = '#ffc233'; ctx.beginPath(); ctx.arc(0, 34, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = '#10141f';
+  // scarf tail streaming over the cloak
+  ctx.fillStyle = '#e5484d';
+  ctx.beginPath(); ctx.moveTo(10, -14); ctx.quadraticCurveTo(30, 2, 26, 26); ctx.lineTo(12, 20); ctx.quadraticCurveTo(16, 2, 8, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // helmet face plate
   ctx.fillStyle = '#d7deeb';
-  rr(ctx, -20, -62, 40, 44, 10); ctx.fill(); ctx.stroke();
+  rr(ctx, -20, -60, 40, 42, 10); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#10141f'; ctx.fillRect(-14, -40, 28, 7);
-  // plume
-  ctx.fillStyle = '#ffc233';
-  ctx.beginPath(); ctx.moveTo(0, -62); ctx.lineTo(26, -84); ctx.lineTo(30, -58); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // conductor hat: wide brim, crown, gold band
+  ctx.fillStyle = '#2c3345';
+  ctx.beginPath(); ctx.ellipse(0, -60, 36, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  rr(ctx, -17, -86, 34, 28, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffc233'; ctx.fillRect(-17, -66, 34, 6);
+  // scarf band at the neck
+  ctx.fillStyle = '#e5484d';
+  rr(ctx, -21, -20, 42, 13, 6); ctx.fill(); ctx.stroke();
   // shield
   ctx.fillStyle = '#2fbf71';
   ctx.beginPath(); ctx.moveTo(-52, -6); ctx.lineTo(-26, -6); ctx.lineTo(-26, 30); ctx.lineTo(-39, 46); ctx.lineTo(-52, 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(16,20,31,0.5)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-39, -2); ctx.lineTo(-39, 38); ctx.stroke();
   // sword
   ctx.strokeStyle = '#d7deeb'; ctx.lineWidth = 7;
   ctx.beginPath(); ctx.moveTo(30, 20); ctx.lineTo(58, -34); ctx.stroke();
   ctx.strokeStyle = '#10141f'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(22, 6); ctx.lineTo(40, 16); ctx.stroke();
+  // lantern hanging from the sword hand
+  ctx.strokeStyle = '#10141f'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(34, 24); ctx.lineTo(50, 40); ctx.stroke();
+  ctx.fillStyle = '#2c3345'; rr(ctx, 40, 40, 22, 30, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffc233'; ctx.beginPath(); ctx.arc(51, 55, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.arc(51, 55, 17, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = '#10141f'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(40, 48); ctx.lineTo(62, 48); ctx.moveTo(40, 62); ctx.lineTo(62, 62); ctx.stroke();
   if (block > 0) {
     ctx.strokeStyle = 'rgba(62,142,247,0.85)'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(0, 0, 86, 0, Math.PI * 2); ctx.stroke();
@@ -85,14 +107,41 @@ function drawPlayer(ctx, x, y, block) {
 function drawHound(ctx, x, y) {
   ctx.save(); ctx.translate(x, y);
   ctx.lineWidth = 5; ctx.strokeStyle = '#10141f'; ctx.lineJoin = 'round';
-  ctx.fillStyle = '#b5651d';
-  rr(ctx, -58, -28, 104, 52, 20); ctx.fill(); ctx.stroke(); // body
-  rr(ctx, 28, -52, 44, 38, 12); ctx.fill(); ctx.stroke(); // head
-  ctx.beginPath(); ctx.moveTo(38, -52); ctx.lineTo(48, -74); ctx.lineTo(58, -50); ctx.closePath(); ctx.fill(); ctx.stroke(); // ear
+  // segmented tail: three riveted links shrinking toward the tip
   ctx.fillStyle = '#8a4a12';
-  for (const lx of [-44, -16, 22, 40]) { rr(ctx, lx, 20, 13, 42, 5); ctx.fill(); ctx.stroke(); } // legs
-  ctx.strokeStyle = '#b5651d'; ctx.lineWidth = 9;
-  ctx.beginPath(); ctx.moveTo(-56, -18); ctx.lineTo(-84, -44); ctx.stroke(); // tail
+  for (const [tx, ty, tw, th] of [[-62, -24, 16, 12], [-76, -34, 13, 10], [-87, -43, 10, 8]]) {
+    rr(ctx, tx, ty, tw, th, 4); ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle = '#d7deeb';
+  ctx.beginPath(); ctx.arc(-54, -18, 2.5, 0, Math.PI * 2); ctx.arc(-70, -29, 2.5, 0, Math.PI * 2); ctx.fill();
+  // legs
+  ctx.fillStyle = '#8a4a12';
+  for (const lx of [-44, -16, 22, 40]) { rr(ctx, lx, 20, 13, 42, 5); ctx.fill(); ctx.stroke(); }
+  // body
+  ctx.fillStyle = '#b5651d';
+  rr(ctx, -58, -28, 104, 52, 20); ctx.fill(); ctx.stroke();
+  // riveted back plate
+  ctx.fillStyle = '#cf7a2e';
+  rr(ctx, -50, -30, 66, 20, 9); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d7deeb';
+  for (const rx of [-40, -22, -4, 10]) { ctx.beginPath(); ctx.arc(rx, -20, 3, 0, Math.PI * 2); ctx.fill(); }
+  // riveted shoulder plate
+  ctx.fillStyle = '#a85a18';
+  ctx.beginPath(); ctx.arc(2, 4, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d7deeb'; ctx.beginPath(); ctx.arc(2, 4, 3.5, 0, Math.PI * 2); ctx.fill();
+  // studded collar (the head overlaps its front edge)
+  ctx.fillStyle = '#e5484d';
+  rr(ctx, 16, -44, 13, 52, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffc233';
+  for (const cy of [-34, -18, -2]) { ctx.beginPath(); ctx.arc(22.5, cy, 3, 0, Math.PI * 2); ctx.fill(); }
+  // head
+  ctx.fillStyle = '#b5651d';
+  rr(ctx, 28, -52, 44, 38, 12); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(38, -52); ctx.lineTo(48, -74); ctx.lineTo(58, -50); ctx.closePath(); ctx.fill(); ctx.stroke(); // ear
+  // jaw + fang
+  ctx.fillStyle = '#a85a18'; rr(ctx, 44, -16, 28, 10, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.moveTo(62, -16); ctx.lineTo(67, -16); ctx.lineTo(64.5, -8); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(56, -38, 5, 0, Math.PI * 2); ctx.fill(); // eye
   ctx.fillStyle = '#10141f'; ctx.beginPath(); ctx.arc(70, -26, 4, 0, Math.PI * 2); ctx.fill(); // nose
   ctx.restore();
@@ -101,14 +150,32 @@ function drawHound(ctx, x, y) {
 function drawGolem(ctx, x, y) {
   ctx.save(); ctx.translate(x, y);
   ctx.lineWidth = 5; ctx.strokeStyle = '#10141f'; ctx.lineJoin = 'round';
+  // antenna with a signal light
+  ctx.strokeStyle = '#10141f'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(0, -104); ctx.lineTo(0, -122); ctx.stroke();
+  ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.arc(0, -127, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 5;
   ctx.fillStyle = '#5b6b8c';
   rr(ctx, -46, -70, 92, 96, 12); ctx.fill(); ctx.stroke(); // torso
   rr(ctx, -26, -104, 52, 38, 8); ctx.fill(); ctx.stroke(); // head
+  // shoulder pads over the arms
+  ctx.fillStyle = '#46536e';
+  rr(ctx, -84, -78, 36, 24, 8); ctx.fill(); ctx.stroke();
+  rr(ctx, 48, -78, 36, 24, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#5b6b8c';
   rr(ctx, -78, -58, 28, 74, 10); ctx.fill(); ctx.stroke(); // arms
   rr(ctx, 50, -58, 28, 74, 10); ctx.fill(); ctx.stroke();
+  // rivets down the arm plates
+  ctx.fillStyle = '#d7deeb';
+  for (const ry of [-40, -18, 4]) {
+    ctx.beginPath(); ctx.arc(-64, ry, 3, 0, Math.PI * 2); ctx.arc(64, ry, 3, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.fillStyle = '#46536e';
   rr(ctx, -40, 26, 30, 44, 6); ctx.fill(); ctx.stroke(); // legs
   rr(ctx, 10, 26, 30, 44, 6); ctx.fill(); ctx.stroke();
+  // chest grille under the core
+  ctx.strokeStyle = 'rgba(16,20,31,0.6)'; ctx.lineWidth = 3;
+  for (const gy of [-8, 2, 12]) { ctx.beginPath(); ctx.moveTo(-30, gy); ctx.lineTo(30, gy); ctx.stroke(); }
   ctx.fillStyle = '#ffc233';
   ctx.beginPath(); ctx.arc(0, -30, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); // core
   ctx.fillRect(-16, -88, 10, 6); ctx.fillRect(6, -88, 10, 6); // eyes
@@ -127,8 +194,20 @@ function drawWraith(ctx, x, y) {
   ctx.beginPath(); ctx.arc(0, -58, 24, 0, Math.PI * 2); ctx.fill(); // hood shadow
   ctx.fillStyle = '#7df9ff';
   ctx.beginPath(); ctx.arc(-9, -58, 4.5, 0, Math.PI * 2); ctx.arc(9, -58, 4.5, 0, Math.PI * 2); ctx.fill();
+  // chain of links across the cloak, held by a gold clasp
+  ctx.strokeStyle = '#aab4cc'; ctx.lineWidth = 3;
+  for (let i = 0; i < 5; i += 1) {
+    const cx = -28 + i * 14; const cy = -16 + Math.sin(i / 4 * Math.PI) * 8;
+    ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.fillStyle = '#ffc233'; ctx.beginPath(); ctx.arc(0, -6, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // scythe: haft plus a crescent blade
   ctx.strokeStyle = '#9b5de5'; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(34, 6); ctx.lineTo(64, -40); ctx.stroke(); // scythe arm
+  ctx.beginPath(); ctx.moveTo(34, 6); ctx.lineTo(64, -40); ctx.stroke();
+  ctx.fillStyle = '#d7deeb'; ctx.lineWidth = 4; ctx.strokeStyle = '#10141f';
+  ctx.beginPath();
+  ctx.moveTo(64, -40); ctx.quadraticCurveTo(90, -46, 86, -20); ctx.quadraticCurveTo(74, -32, 60, -31);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
@@ -145,9 +224,26 @@ function drawFurnace(ctx, x, y) {
   ctx.fillStyle = '#ffc233';
   ctx.beginPath(); ctx.moveTo(-44, -108); ctx.lineTo(-30, -136); ctx.lineTo(-12, -112); ctx.lineTo(0, -140); ctx.lineTo(12, -112); ctx.lineTo(30, -136); ctx.lineTo(44, -108); ctx.closePath(); ctx.fill(); ctx.stroke(); // crown
   ctx.fillStyle = '#ffd166'; ctx.fillRect(-34, -84, 16, 8); ctx.fillRect(18, -84, 16, 8); // eyes
+  // riveted boiler band across the chest
+  ctx.fillStyle = '#5a2e20'; ctx.fillRect(-72, -64, 144, 10);
+  ctx.fillStyle = '#d7deeb';
+  for (const rx of [-56, -28, 0, 28, 56]) { ctx.beginPath(); ctx.arc(rx, -59, 3, 0, Math.PI * 2); ctx.fill(); }
+  // ember sparks drifting off the furnace door
+  ctx.fillStyle = '#ffc233';
+  for (const [sx, sy, sr] of [[-52, -20, 3], [54, -8, 2.5], [-48, 16, 2.5], [50, 28, 3], [0, -52, 2.5]]) {
+    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.fillStyle = '#5a2e20';
   rr(ctx, -104, -70, 30, 96, 12); ctx.fill(); ctx.stroke(); // arms
   rr(ctx, 74, -70, 30, 96, 12); ctx.fill(); ctx.stroke();
+  // claw fingers
+  ctx.fillStyle = '#d7deeb';
+  for (const baseX of [-98, 80]) {
+    for (let i = 0; i < 3; i += 1) {
+      const cx = baseX + i * 9;
+      ctx.beginPath(); ctx.moveTo(cx, 26); ctx.lineTo(cx + 7, 26); ctx.lineTo(cx + 3.5, 40); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 
@@ -261,7 +357,13 @@ function cardGlyph(ctx, card, r, color) {
 function drawCard(ctx, card, x, y, w, h, opts = {}) {
   const color = KIND_COLOR[card.kind];
   ctx.save();
-  if (opts.dim) ctx.globalAlpha = 0.55;
+  // Playable cards carry a gold halo so affordability reads at a glance — a 0-cost card
+  // stays lit at 0 energy while its cost-1 neighbours go dark.
+  if (opts.playable && !opts.selected) {
+    ctx.strokeStyle = 'rgba(255,194,51,0.95)'; ctx.lineWidth = 3;
+    rr(ctx, x - 4, y - 4, w + 8, h + 8, 16); ctx.stroke();
+  }
+  if (opts.dim) ctx.globalAlpha = 0.45;
   ctx.fillStyle = '#f4f1e6'; rr(ctx, x, y, w, h, 14); ctx.fill();
   // rarity frame: uncommon gets a steel inner line, rare a gold inner line
   if (card.rarity === 'uncommon') {
@@ -323,6 +425,7 @@ function topBar(ctx, world) {
   if (world.inCombat && world.room) roomLabel = `ROOM ${world.room.row + 1} OF ${total} · ${world.room.kind.toUpperCase()}`;
   else if (world.screen === SCREEN_OVER) roomLabel = world.won ? 'RUN COMPLETE' : 'THE ROAD ENDS';
   else if (world.screen === SCREEN_REWARD && world.room) roomLabel = `ROOM ${world.room.row + 1} OF ${total} · CLEARED`;
+  else if (world.screen === SCREEN_SHOP && world.room) roomLabel = `ROOM ${world.room.row + 1} OF ${total} · SHOP`;
   else roomLabel = `ROOM ${Math.min(world.atRow + 2, total)} OF ${total} · CHOOSE`;
   text(ctx, roomLabel, VIEW.width / 2, 33, 19, PALETTE.ink);
   text(ctx, `◆ ${emberLabel(world.embers)}`, VIEW.width - 24, 33, 19, PALETTE.gold, 'right');
@@ -339,7 +442,8 @@ function floaters(ctx, world) {
 
 function banner(ctx, world) {
   if (world.bannerT <= 0 || !world.banner) return;
-  ctx.globalAlpha = Math.min(1, world.bannerT);
+  // Full strength, then a short fade tail — FIGHT! is gone well before the turn plays out.
+  ctx.globalAlpha = Math.min(1, world.bannerT / 0.3);
   textOutline(ctx, world.banner, VIEW.width / 2, 100, 34, PALETTE.gold);
   ctx.globalAlpha = 1;
 }
@@ -454,7 +558,11 @@ function drawCombat(ctx, world, ui) {
   world.hand.forEach((card, i) => {
     const lift = (world.selected === i ? 22 : ui.hover === i ? 12 : 0);
     const x = startX + i * (cw + gap); const y = 514 - lift;
-    drawCard(ctx, card, x, y, cw, ch, { selected: world.selected === i, dim: card.cost > world.player.energy });
+    drawCard(ctx, card, x, y, cw, ch, {
+      selected: world.selected === i,
+      dim: card.cost > world.player.energy,
+      playable: card.cost <= world.player.energy,
+    });
     text(ctx, String(i + 1), x + cw - 16, y + ch - 16, 13, '#5a6274');
     ui.hotspots.push({ kind: 'card', index: i, x, y, w: cw, h: ch });
   });
@@ -468,6 +576,7 @@ const ROOM_STYLE = {
   fight: { label: 'FIGHT', color: '#e5484d' },
   elite: { label: 'ELITE', color: '#9b5de5' },
   rest: { label: 'REST +16', color: '#2fbf71' },
+  shop: { label: 'SHOP', color: '#ff9f43' },
   boss: { label: 'BOSS', color: '#ffc233' },
 };
 
@@ -525,14 +634,24 @@ function drawMap(ctx, world, ui) {
       } else {
         if (room.kind === 'boss') text(ctx, '♛', x, y - 11, 32, '#10141f', 'center', 800);
         else if (room.kind === 'rest') text(ctx, '+', x, y - 11, 30, '#ffffff', 'center', 800);
+        else if (room.kind === 'shop') text(ctx, '◆', x, y - 11, 24, '#10141f', 'center', 800);
         else text(ctx, '⚔', x, y - 11, 24, '#ffffff', 'center', 800);
-        text(ctx, style.label, x, y + 17, 13, room.kind === 'boss' ? '#10141f' : '#ffffff', 'center', 800);
+        text(ctx, style.label, x, y + 17, 13, room.kind === 'boss' || room.kind === 'shop' ? '#10141f' : '#ffffff', 'center', 800);
+      }
+      // Price tag on the shop node, so embers read as spendable before you ever enter.
+      if (room.kind === 'shop' && !room.cleared) {
+        const tag = `HEAL ◆${SHOP_PRICES.heal} · CARD ◆${SHOP_PRICES.card}`;
+        ctx.font = `700 13px ${FONT}`;
+        const tw = ctx.measureText(tag).width + 22;
+        ctx.fillStyle = '#10141f'; rr(ctx, x - r - 10 - tw, y - 13, tw, 26, 13); ctx.fill();
+        ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 2; rr(ctx, x - r - 10 - tw, y - 13, tw, 26, 13); ctx.stroke();
+        text(ctx, tag, x - r - 10 - tw / 2, y + 1, 13, PALETTE.gold, 'center', 700);
       }
       if (isNext) ui.hotspots.push({ kind: 'room', room, x: x - r, y: y - r, w: r * 2, h: r * 2 });
     }
   }
   // Legend, bottom-left where no nodes reach.
-  const lx = 44; let ly = 596;
+  const lx = 44; let ly = 556;
   text(ctx, 'LEGEND', lx, ly, 14, PALETTE.inkDim, 'left', 800); ly += 26;
   ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(lx + 9, ly, 9, 0, Math.PI * 2); ctx.stroke();
@@ -544,21 +663,51 @@ function drawMap(ctx, world, ui) {
   ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 20, ly); ctx.stroke(); ctx.setLineDash([]);
   text(ctx, 'ROAD TAKEN', lx + 28, ly, 14, PALETTE.ink, 'left'); ly += 24;
   text(ctx, '✓', lx + 9, ly, 16, '#2fbf71', 'center', 800);
-  text(ctx, 'CLEARED', lx + 28, ly, 14, PALETTE.ink, 'left');
+  text(ctx, 'CLEARED', lx + 28, ly, 14, PALETTE.ink, 'left'); ly += 24;
+  ctx.fillStyle = ROOM_STYLE.shop.color;
+  ctx.beginPath(); ctx.arc(lx + 9, ly, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#10141f'; ctx.lineWidth = 2; ctx.stroke();
+  text(ctx, '◆', lx + 9, ly + 1, 10, '#10141f', 'center', 800);
+  text(ctx, 'SHOP · SPEND EMBERS', lx + 28, ly, 14, PALETTE.ink, 'left');
   text(ctx, `HP ${world.player.hp}/${world.player.maxHp} · DECK ${world.deck.length} CARDS · ${emberLabel(world.embers)}`, VIEW.width / 2, 702, 18, PALETTE.ink);
   text(ctx, world.inCombat ? 'Mid-fight — press M to return to the battle.' : 'Clear the BOSS room to finish the run.', VIEW.width / 2, 128, 17, PALETTE.inkDim);
   floaters(ctx, world);
 }
 
+/** The iron-road floor as a band at the screen's foot — grounds the reward and shop screens. */
+function floorBand(ctx, y0) {
+  const bands = ['#232a3c', '#1f2636', '#1b2130', '#161b27'];
+  const bh = (VIEW.height - y0) / bands.length;
+  bands.forEach((c, i) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(0, y0 + i * bh, VIEW.width, bh + 1);
+  });
+  ctx.strokeStyle = PALETTE.panelEdge; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(VIEW.width, y0); ctx.stroke();
+  ctx.strokeStyle = '#3d4a66'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(220, VIEW.height); ctx.lineTo(560, y0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(1060, VIEW.height); ctx.lineTo(720, y0); ctx.stroke();
+  ctx.fillStyle = '#2c3345';
+  for (let i = 0; i < 3; i += 1) {
+    const t = i / 2;
+    const y = y0 + 14 + t * t * (VIEW.height - y0 - 26);
+    const half = 80 + t * 240;
+    ctx.fillRect(640 - half, y, half * 2, 5 + t * 5);
+  }
+}
+
 function drawReward(ctx, world, ui) {
   topBar(ctx, world);
-  text(ctx, 'ROOM CLEARED — ADD A CARD TO YOUR DECK', VIEW.width / 2, 130, 30, PALETTE.gold, 'center', 800);
-  text(ctx, `HP ${world.player.hp}/${world.player.maxHp} · DECK ${world.deck.length} CARDS`, VIEW.width / 2, 168, 18, PALETTE.inkDim);
+  floorBand(ctx, 624);
+  // Content block centred between the top bar and the floor band.
+  text(ctx, 'ROOM CLEARED — ADD A CARD TO YOUR DECK', VIEW.width / 2, 150, 30, PALETTE.gold, 'center', 800);
+  text(ctx, `HP ${world.player.hp}/${world.player.maxHp} · DECK ${world.deck.length} CARDS`, VIEW.width / 2, 188, 18, PALETTE.inkDim);
+  text(ctx, `+${emberLabel(world.lastEmbers)} · SPEND AT SHOP`, VIEW.width / 2, 216, 18, PALETTE.gold, 'center', 800);
   const cw = 210; const ch = 292; const gap = 36;
   const totalW = 3 * cw + 2 * gap;
   const startX = VIEW.width / 2 - totalW / 2;
   world.rewardChoices.forEach((card, i) => {
-    const x = startX + i * (cw + gap); const y = 220 - (ui.hover === 100 + i ? 12 : 0);
+    const x = startX + i * (cw + gap); const y = 248 - (ui.hover === 100 + i ? 12 : 0);
     drawCard(ctx, card, x, y, cw, ch, { selected: ui.hover === 100 + i });
     ui.hotspots.push({ kind: 'reward', index: i, x, y, w: cw, h: ch });
   });
@@ -567,12 +716,14 @@ function drawReward(ctx, world, ui) {
   for (const c of world.deck) groups.set(c.id, { card: c, n: (groups.get(c.id)?.n ?? 0) + 1 });
   const kindOrder = { attack: 0, block: 1, skill: 2, power: 3 };
   const lines = [...groups.values()].sort((a, b) => kindOrder[a.card.kind] - kindOrder[b.card.kind] || a.card.name.localeCompare(b.card.name));
-  const px = 1024; const py = 220; const pw = 232; const ph = 292;
+  const px = 1024; const py = 248; const pw = 232; const ph = 292;
   ctx.fillStyle = PALETTE.panel; rr(ctx, px, py, pw, ph, 14); ctx.fill();
   ctx.strokeStyle = PALETTE.panelEdge; ctx.lineWidth = 3; rr(ctx, px, py, pw, ph, 14); ctx.stroke();
   text(ctx, `YOUR DECK · ${world.deck.length}`, px + pw / 2, py + 26, 17, PALETTE.gold, 'center', 800);
+  // Row spacing shrinks as the deck diversifies, so the list never reaches the summary lines.
+  const step = Math.min(24, (ph - 122) / Math.max(1, lines.length));
   lines.forEach(({ card, n }, i) => {
-    const ly = py + 60 + i * 24;
+    const ly = py + 60 + i * step;
     ctx.fillStyle = KIND_COLOR[card.kind];
     ctx.beginPath(); ctx.arc(px + 22, ly, 6, 0, Math.PI * 2); ctx.fill();
     text(ctx, card.name.toUpperCase(), px + 38, ly, 15, PALETTE.ink, 'left', 700);
@@ -582,11 +733,69 @@ function drawReward(ctx, world, ui) {
   for (const c of world.deck) kindCount[c.kind] += 1;
   text(ctx, `ATK ${kindCount.attack} · BLK ${kindCount.block} · SKL ${kindCount.skill} · POW ${kindCount.power}`, px + pw / 2, py + ph - 46, 14, PALETTE.ink, 'center', 700);
   text(ctx, 'Pick a card to add it.', px + pw / 2, py + ph - 22, 14, PALETTE.inkDim);
-  const btn = { x: VIEW.width / 2 - 90, y: 560, w: 180, h: 52 };
+  const btn = { x: VIEW.width / 2 - 90, y: 562, w: 180, h: 52 };
   ctx.fillStyle = PALETTE.panel; rr(ctx, btn.x, btn.y, btn.w, btn.h, 12); ctx.fill();
   ctx.strokeStyle = PALETTE.panelEdge; ctx.lineWidth = 3; rr(ctx, btn.x, btn.y, btn.w, btn.h, 12); ctx.stroke();
   text(ctx, 'SKIP (S)', btn.x + btn.w / 2, btn.y + btn.h / 2 + 1, 19, PALETTE.ink);
   ui.hotspots.push({ kind: 'skip', ...btn });
+  floaters(ctx, world);
+}
+
+function drawShop(ctx, world, ui) {
+  topBar(ctx, world);
+  floorBand(ctx, 624);
+  text(ctx, 'THE EMBER SHOP', VIEW.width / 2, 138, 40, PALETTE.gold, 'center', 800);
+  text(ctx, `◆ ${emberLabel(world.embers)} · HP ${world.player.hp}/${world.player.maxHp} · DECK ${world.deck.length} CARDS`, VIEW.width / 2, 182, 20, PALETTE.ink);
+  const offers = [
+    {
+      buy: 'heal', glyphCard: { id: 'mend' }, color: PALETTE.skill,
+      title: `HEAL ${SHOP_HEAL} HP`, desc: 'Patch up before the next fight.',
+      price: SHOP_PRICES.heal, blocked: world.player.hp >= world.player.maxHp ? 'FULL HP' : null,
+    },
+    {
+      buy: 'remove', glyphCard: null, color: PALETTE.attack,
+      title: 'REMOVE A CARD', desc: 'Thin the deck: drop a Strike.',
+      price: SHOP_PRICES.remove, blocked: world.deck.length <= 5 ? 'DECK TOO THIN' : null,
+    },
+    {
+      buy: 'card', glyphCard: { id: 'brand' }, color: PALETTE.power,
+      title: 'BUY A CARD', desc: 'Add a random card to your deck.',
+      price: SHOP_PRICES.card, blocked: null,
+    },
+  ];
+  const pw = 300; const ph = 268; const gap = 30;
+  const startX = VIEW.width / 2 - (3 * pw + 2 * gap) / 2;
+  offers.forEach((offer, i) => {
+    const x = startX + i * (pw + gap); const y = 222;
+    const afford = world.embers >= offer.price && !offer.blocked;
+    ctx.fillStyle = PALETTE.panel; rr(ctx, x, y, pw, ph, 14); ctx.fill();
+    ctx.strokeStyle = afford ? offer.color : PALETTE.panelEdge; ctx.lineWidth = afford ? 4 : 3;
+    rr(ctx, x, y, pw, ph, 14); ctx.stroke();
+    // glyph medallion
+    ctx.save();
+    ctx.globalAlpha = 0.16; ctx.fillStyle = offer.color;
+    ctx.beginPath(); ctx.arc(x + pw / 2, y + 62, 40, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    if (offer.glyphCard) {
+      ctx.save(); ctx.translate(x + pw / 2, y + 62); cardGlyph(ctx, offer.glyphCard, 34, offer.color); ctx.restore();
+    } else {
+      text(ctx, '✕', x + pw / 2, y + 64, 44, offer.color, 'center', 800);
+    }
+    text(ctx, offer.title, x + pw / 2, y + 124, 24, PALETTE.ink, 'center', 800);
+    wrap(ctx, offer.desc, x + pw / 2, y + 150, pw - 40, 16, PALETTE.inkDim, 20);
+    text(ctx, `◆ ${offer.price}`, x + pw / 2, y + 194, 28, PALETTE.gold, 'center', 800);
+    const btn = { x: x + pw / 2 - 90, y: y + ph - 62, w: 180, h: 46 };
+    ctx.fillStyle = afford ? PALETTE.gold : '#3a4358'; rr(ctx, btn.x, btn.y, btn.w, btn.h, 11); ctx.fill();
+    ctx.strokeStyle = '#10141f'; ctx.lineWidth = 3; rr(ctx, btn.x, btn.y, btn.w, btn.h, 11); ctx.stroke();
+    text(ctx, afford ? 'BUY' : offer.blocked ?? `NEED ◆${offer.price}`, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1, 18, afford ? '#10141f' : PALETTE.inkDim, 'center', 800);
+    if (afford) ui.hotspots.push({ kind: 'shopbuy', buy: offer.buy, ...btn });
+  });
+  const leave = { x: VIEW.width / 2 - 110, y: 528, w: 220, h: 54 };
+  ctx.fillStyle = PALETTE.gold; rr(ctx, leave.x, leave.y, leave.w, leave.h, 12); ctx.fill();
+  ctx.strokeStyle = '#10141f'; ctx.lineWidth = 4; rr(ctx, leave.x, leave.y, leave.w, leave.h, 12); ctx.stroke();
+  text(ctx, 'LEAVE SHOP (L)', leave.x + leave.w / 2, leave.y + leave.h / 2 + 1, 20, '#10141f', 'center', 800);
+  ui.hotspots.push({ kind: 'shopleave', ...leave });
+  text(ctx, 'Keys 1-3 buy · L leaves. Embers come from won fights.', VIEW.width / 2, 608, 16, PALETTE.inkDim);
   floaters(ctx, world);
 }
 
@@ -600,7 +809,7 @@ function drawTitle(ctx, world) {
   const lines = [
     'CLICK a card, then CLICK an enemy to attack',
     'Keys 1-9 play cards · E ends the turn · M opens the map',
-    'Block resets each turn — spend energy before it is wasted',
+    'Win fights for embers — spend them at the SHOP on the road',
   ];
   lines.forEach((l, i) => text(ctx, l, VIEW.width / 2, 410 + i * 34, 19, PALETTE.ink));
   if (Math.floor(world.time * 1.6) % 2 === 0) text(ctx, 'PRESS ENTER', VIEW.width / 2, 560, 30, PALETTE.gold, 'center', 800);
@@ -636,5 +845,6 @@ export function render(ctx, world, ui) {
   else if (world.screen === SCREEN_MAP) drawMap(ctx, world, ui);
   else if (world.screen === SCREEN_COMBAT) drawCombat(ctx, world, ui);
   else if (world.screen === SCREEN_REWARD) drawReward(ctx, world, ui);
+  else if (world.screen === SCREEN_SHOP) drawShop(ctx, world, ui);
   else if (world.screen === SCREEN_OVER) drawOver(ctx, world);
 }

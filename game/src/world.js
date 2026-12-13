@@ -1,13 +1,14 @@
 // IRON ROAD rules: run state, the room map, turn-based combat with telegraphed intents,
 // card rewards and scoring. Pure logic — no canvas, no DOM — so the screenshot autopilot
 // and the real input path drive exactly the same actions.
-import { CARDS, ENEMIES, MAP_ROWS, PLAYER, REWARD_POOL, SCORE, STARTER_DECK } from './config.js';
+import { CARDS, ENEMIES, MAP_ROWS, PLAYER, REWARD_POOL, SCORE, SHOP_HEAL, SHOP_PRICES, STARTER_DECK } from './config.js';
 import { makeRng, pick, randInt, shuffle } from './rng.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_MAP = 'map';
 export const SCREEN_COMBAT = 'combat';
 export const SCREEN_REWARD = 'reward';
+export const SCREEN_SHOP = 'shop';
 export const SCREEN_OVER = 'over';
 
 export const EV_HIT = 1;
@@ -65,6 +66,7 @@ export class World {
     this.elitesCleared = 0;
     this.damageDealt = 0;
     this.embers = 0;
+    this.lastEmbers = 0; // embers won in the fight just cleared — the reward screen shows it
     this.won = false;
     // Map: rows of room nodes with x positions spread across the width.
     this.map = MAP_ROWS.map((row, r) => row.map((room, i) => ({
@@ -86,9 +88,9 @@ export class World {
     return EV_TURN;
   }
 
-  /** Rooms reachable from the current position (row 0 at run start); none mid-fight. */
+  /** Rooms reachable from the current position (row 0 at run start); none mid-fight or mid-shop. */
   reachable() {
-    if (this.inCombat) return [];
+    if (this.inCombat || this.screen === SCREEN_SHOP) return [];
     const nextRow = this.atRow + 1;
     if (nextRow >= this.map.length) return [];
     return this.map[nextRow];
@@ -99,6 +101,13 @@ export class World {
     this.atIndex = room.index;
     if (this.path[this.path.length - 1] !== room) this.path.push(room);
     for (const row of this.map) for (const r of row) r.current = r === room;
+    if (room.kind === 'shop') {
+      this.room = room;
+      this.screen = SCREEN_SHOP;
+      this.banner = 'THE EMBER SHOP';
+      this.bannerT = 2;
+      return EV_TURN;
+    }
     if (room.kind === 'rest') {
       const healed = Math.min(16, this.player.maxHp - this.player.hp);
       this.player.hp += healed;
@@ -111,6 +120,48 @@ export class World {
       return EV_HEAL;
     }
     this.startCombat(room);
+    return EV_TURN;
+  }
+
+  /** Spend embers at the shop: 'heal' patches HP, 'remove' thins the deck, 'card' drafts blind. */
+  shopBuy(kind) {
+    if (this.screen !== SCREEN_SHOP) return 0;
+    const price = SHOP_PRICES[kind];
+    if (price === undefined || this.embers < price) return 0;
+    if (kind === 'heal') {
+      if (this.player.hp >= this.player.maxHp) return 0;
+      this.embers -= price;
+      const healed = Math.min(SHOP_HEAL, this.player.maxHp - this.player.hp);
+      this.player.hp += healed;
+      this.addFloater(640, 300, `+${healed} HP`, '#2fbf71');
+      return EV_HEAL;
+    }
+    if (kind === 'remove') {
+      if (this.deck.length <= 5) return 0;
+      this.embers -= price;
+      // Thin the weakest link first: a Strike if one is left, else any common, else the first card.
+      let idx = this.deck.findIndex((c) => c.id === 'strike');
+      if (idx < 0) idx = this.deck.findIndex((c) => c.rarity === 'common');
+      if (idx < 0) idx = 0;
+      const [gone] = this.deck.splice(idx, 1);
+      this.addFloater(640, 300, `REMOVED ${gone.name.toUpperCase()}`, '#aab4cc');
+      return EV_CARD;
+    }
+    // 'card': a random card from the reward pool joins the deck.
+    this.embers -= price;
+    const card = makeCard(pick(this.rng, REWARD_POOL));
+    this.deck.push(card);
+    this.addFloater(640, 300, `+ ${card.name.toUpperCase()}`, '#ffc233');
+    return EV_CARD;
+  }
+
+  leaveShop() {
+    if (this.screen !== SCREEN_SHOP) return 0;
+    this.room.cleared = true;
+    this.roomsCleared += 1;
+    this.screen = SCREEN_MAP;
+    this.banner = 'CHOOSE YOUR ROAD';
+    this.bannerT = 2;
     return EV_TURN;
   }
 
@@ -275,7 +326,8 @@ export class World {
     this.roomsCleared += 1;
     if (room.kind === 'elite') this.elitesCleared += 1;
     if (room.kind === 'boss') return this.winRun();
-    this.embers += randInt(this.rng, 1, 3);
+    this.lastEmbers = randInt(this.rng, 1, 3);
+    this.embers += this.lastEmbers;
     this.rewardChoices = shuffle(this.rng, [...REWARD_POOL]).slice(0, 3).map(makeCard);
     this.screen = SCREEN_REWARD;
     this.banner = 'ROOM CLEARED';
