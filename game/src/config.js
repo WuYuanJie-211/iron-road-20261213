@@ -78,8 +78,8 @@ export const ENEMIES = {
  */
 export const MAP_ROWS = [
   [{ kind: 'fight', foes: ['hound'] }],
-  [{ kind: 'fight', foes: ['hound', 'hound'] }, { kind: 'fight', foes: ['wraith'] }],
-  [{ kind: 'shop' }, { kind: 'fight', foes: ['golem'] }],
+  [{ kind: 'shop' }, { kind: 'fight', foes: ['wraith'] }],
+  [{ kind: 'fight', foes: ['hound', 'hound'] }, { kind: 'fight', foes: ['golem'] }],
   [{ kind: 'elite', foes: ['golem', 'wraith'] }, { kind: 'fight', foes: ['wraith', 'hound'] }],
   [{ kind: 'rest' }],
   [{ kind: 'boss', foes: ['furnace'] }],

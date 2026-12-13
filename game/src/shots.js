@@ -2,8 +2,9 @@
 // with a simple autopilot (block when the telegraphed damage beats current block, otherwise
 // hit the weakest enemy, powers early), so every frame is a moment a real run passes through
 // and the same seed always stages the same frame. Progression is monotonic: fresh fight →
-// cards spent → fight won, draft open → back on the map two rooms deep, trail showing.
-import { SCREEN_COMBAT, SCREEN_MAP } from './world.js';
+// cards spent → fight won, draft open → reward taken, back on the map choosing room 2
+// with the cleared first room behind and HP, deck and embers carried over unchanged.
+import { SCREEN_COMBAT } from './world.js';
 
 function incomingDamage(world) {
   return world.aliveEnemies().reduce((sum, e) => sum + (e.intent.kind === 'atk' ? e.intent.dmg * e.intent.hits : 0), 0);
@@ -76,16 +77,12 @@ export function stageShot(name, world) {
   let guard = 0;
   while (world.screen === SCREEN_COMBAT && guard < 60) { autopilotTurn(world); guard += 1; }
   if (name === 'map') {
-    // Two rooms deep, so the frame shows the visited trail and the next-room header.
-    world.chooseReward(0);
-    const next = world.reachable()[0];
-    if (next) {
-      world.enterRoom(next);
-      guard = 0;
-      while (world.screen === SCREEN_COMBAT && guard < 60) { autopilotTurn(world); guard += 1; }
-      world.chooseReward(0);
-    }
-    world.screen = SCREEN_MAP;
+    // The moment right after the reward pick: take the Anvil Heart offered first on the
+    // reward screen, then the map is choosing room 2 — room 1 cleared behind, the two
+    // row-2 fights ringed as next rooms, the shop above them with its price tag, and
+    // HP, deck and embers exactly as the reward frame left them.
+    const pick = world.rewardChoices.findIndex((c) => c.id === 'anvil');
+    world.chooseReward(pick >= 0 ? pick : 0);
   }
   settle(world, 0.4);
 }
