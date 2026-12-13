@@ -402,7 +402,18 @@ function drawCard(ctx, card, x, y, w, h, opts = {}) {
   text(ctx, String(big), x + w / 2, y + h * 0.56, Math.round(h * 0.23), color, 'center', 800);
   text(ctx, bigLabel, x + w / 2, y + h * 0.56 + h * 0.115, 13, '#5a6274');
   wrap(ctx, card.text, x + w / 2, y + h * 0.77, w - 24, 15, '#2c3345', 18);
-  text(ctx, KIND_LABEL[card.kind], x + w / 2, y + h - 15, 13, color);
+  // Footer at full strength even on dimmed cards: type label bottom-left, keyboard hint
+  // as a keycap bottom-right — the key number must never read as a second stat.
+  ctx.globalAlpha = 1;
+  if (opts.key != null) {
+    text(ctx, KIND_LABEL[card.kind], x + 14, y + h - 15, 13, color, 'left', 800);
+    const kw = 22; const kh = 20; const kx = x + w - 12 - kw; const ky = y + h - 25;
+    ctx.fillStyle = '#10141f'; rr(ctx, kx, ky, kw, kh, 5); ctx.fill();
+    ctx.strokeStyle = '#5a6274'; ctx.lineWidth = 2; rr(ctx, kx, ky, kw, kh, 5); ctx.stroke();
+    text(ctx, String(opts.key), kx + kw / 2, ky + kh / 2 + 1, 13, '#f4f1e6');
+  } else {
+    text(ctx, KIND_LABEL[card.kind], x + w / 2, y + h - 15, 13, color, 'center', 800);
+  }
   ctx.restore();
 }
 
@@ -562,8 +573,8 @@ function drawCombat(ctx, world, ui) {
       selected: world.selected === i,
       dim: card.cost > world.player.energy,
       playable: card.cost <= world.player.energy,
+      key: i + 1,
     });
-    text(ctx, String(i + 1), x + cw - 16, y + ch - 16, 13, '#5a6274');
     ui.hotspots.push({ kind: 'card', index: i, x, y, w: cw, h: ch });
   });
   if (world.selected >= 0) textOutline(ctx, 'CHOOSE A TARGET', VIEW.width / 2, 100, 20, PALETTE.gold);
@@ -625,8 +636,16 @@ function drawMap(ctx, world, ui) {
       const r = room.kind === 'boss' ? 40 : 36;
       ctx.fillStyle = room.cleared ? '#3a4358' : style.color;
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = room.current ? '#ffffff' : isNext ? PALETTE.gold : '#10141f';
-      ctx.lineWidth = room.current || isNext ? 6 : 4; ctx.stroke();
+      if (isNext && room.kind === 'shop') {
+        // Gold alone washes out on the orange shop node: gold outer ring, white inner ring.
+        ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.strokeStyle = room.current ? '#ffffff' : isNext ? PALETTE.gold : '#10141f';
+        ctx.lineWidth = room.current || isNext ? 6 : 4; ctx.stroke();
+      }
       // Glyph up, label inside the node — sized to the chord so REST +16 never clips the rim.
       if (room.cleared) {
         text(ctx, '✓', x, y - 11, 28, '#2fbf71', 'center', 800);
@@ -653,8 +672,10 @@ function drawMap(ctx, world, ui) {
   // Legend, bottom-left where no nodes reach.
   const lx = 44; let ly = 556;
   text(ctx, 'LEGEND', lx, ly, 14, PALETTE.inkDim, 'left', 800); ly += 26;
-  ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(lx + 9, ly, 9, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(lx + 9, ly, 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(lx + 9, ly, 6, 0, Math.PI * 2); ctx.stroke();
   text(ctx, 'NEXT ROOM', lx + 28, ly, 14, PALETTE.ink, 'left'); ly += 24;
   ctx.strokeStyle = '#ffffff';
   ctx.beginPath(); ctx.arc(lx + 9, ly, 9, 0, Math.PI * 2); ctx.stroke();
@@ -702,13 +723,13 @@ function drawReward(ctx, world, ui) {
   // Content block centred between the top bar and the floor band.
   text(ctx, 'ROOM CLEARED — ADD A CARD TO YOUR DECK', VIEW.width / 2, 150, 30, PALETTE.gold, 'center', 800);
   text(ctx, `HP ${world.player.hp}/${world.player.maxHp} · DECK ${world.deck.length} CARDS`, VIEW.width / 2, 188, 18, PALETTE.inkDim);
-  text(ctx, `+${emberLabel(world.lastEmbers)} · SPEND AT SHOP`, VIEW.width / 2, 216, 18, PALETTE.gold, 'center', 800);
+  text(ctx, `+${emberLabel(world.lastEmbers)} · SHOP: HEAL ◆${SHOP_PRICES.heal} · REMOVE ◆${SHOP_PRICES.remove} · CARD ◆${SHOP_PRICES.card}`, VIEW.width / 2, 216, 18, PALETTE.gold, 'center', 800);
   const cw = 210; const ch = 292; const gap = 36;
   const totalW = 3 * cw + 2 * gap;
   const startX = VIEW.width / 2 - totalW / 2;
   world.rewardChoices.forEach((card, i) => {
     const x = startX + i * (cw + gap); const y = 248 - (ui.hover === 100 + i ? 12 : 0);
-    drawCard(ctx, card, x, y, cw, ch, { selected: ui.hover === 100 + i });
+    drawCard(ctx, card, x, y, cw, ch, { selected: ui.hover === 100 + i, key: i + 1 });
     ui.hotspots.push({ kind: 'reward', index: i, x, y, w: cw, h: ch });
   });
   // Current deck beside the choices, so synergy is judgeable before picking.
@@ -731,7 +752,7 @@ function drawReward(ctx, world, ui) {
   });
   const kindCount = { attack: 0, block: 0, skill: 0, power: 0 };
   for (const c of world.deck) kindCount[c.kind] += 1;
-  text(ctx, `ATK ${kindCount.attack} · BLK ${kindCount.block} · SKL ${kindCount.skill} · POW ${kindCount.power}`, px + pw / 2, py + ph - 46, 14, PALETTE.ink, 'center', 700);
+  text(ctx, `MIX ATK×${kindCount.attack} BLK×${kindCount.block} SKL×${kindCount.skill} POW×${kindCount.power}`, px + pw / 2, py + ph - 46, 13, PALETTE.ink, 'center', 700);
   text(ctx, 'Pick a card to add it.', px + pw / 2, py + ph - 22, 14, PALETTE.inkDim);
   const btn = { x: VIEW.width / 2 - 90, y: 562, w: 180, h: 52 };
   ctx.fillStyle = PALETTE.panel; rr(ctx, btn.x, btn.y, btn.w, btn.h, 12); ctx.fill();
