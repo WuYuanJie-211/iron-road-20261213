@@ -61,15 +61,17 @@ export function stageShot(name, world) {
     return;
   }
   if (name === 'played') {
-    // Let the FIGHT! banner finish first (it lives 1.4s), then lead with the biggest
-    // attack so the frame shows damage dealt and energy spent, then one autopilot card;
-    // freeze mid-flight so the damage floater is still up.
+    // Let the FIGHT! banner finish first (it lives 1.4s), then play the lethal setup:
+    // Heavy Blow (15) and Strike (7) spend all 3 energy and leave the 26-HP hound on
+    // 4 HP, with the 0-cost Jab still haloed in hand as the finisher. Freeze mid-flight
+    // so both damage floaters are still up.
     settle(world, 1.6);
-    const atk = world.hand.map((c, i) => [c, i])
-      .filter(([c]) => c.kind === 'attack' && c.cost <= world.player.energy)
-      .sort((a, b) => b[0].dmg - a[0].dmg)[0];
-    if (atk) world.playCard(atk[1], weakest(world));
-    autopilotPlay(world);
+    const playById = (id) => {
+      const i = world.hand.findIndex((c) => c.id === id);
+      if (i >= 0) world.playCard(i, weakest(world));
+    };
+    playById('heavy');
+    playById('strike');
     settle(world, 0.22);
     return;
   }

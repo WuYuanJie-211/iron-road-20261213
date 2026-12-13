@@ -85,8 +85,9 @@ export const MAP_ROWS = [
   [{ kind: 'boss', foes: ['furnace'] }],
 ];
 
-/** The ember shop: embers won in fights buy healing, deck thinning, or a random card. */
-export const SHOP_PRICES = { heal: 2, remove: 3, card: 3 };
+/** The ember shop: embers won in fights buy healing, deck thinning, or a random card.
+ * Heal costs the single ember a first fight pays, so the room-2 shop is never a dead node. */
+export const SHOP_PRICES = { heal: 1, remove: 3, card: 3 };
 export const SHOP_HEAL = 20;
 
 /** Score weights for the run summary. */

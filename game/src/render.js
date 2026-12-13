@@ -669,20 +669,24 @@ function drawMap(ctx, world, ui) {
       if (isNext) ui.hotspots.push({ kind: 'room', room, x: x - r, y: y - r, w: r * 2, h: r * 2 });
     }
   }
-  // Legend, bottom-left where no nodes reach.
-  const lx = 44; let ly = 556;
+  // Legend, bottom-left where no nodes reach. Edge styles are spelled out so the
+  // solid gold lines to unvisited rooms never read as the dashed road already taken.
+  const lx = 44; let ly = 532;
   text(ctx, 'LEGEND', lx, ly, 14, PALETTE.inkDim, 'left', 800); ly += 26;
   ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(lx + 9, ly, 10, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(lx + 9, ly, 6, 0, Math.PI * 2); ctx.stroke();
   text(ctx, 'NEXT ROOM', lx + 28, ly, 14, PALETTE.ink, 'left'); ly += 24;
-  ctx.strokeStyle = '#ffffff';
-  ctx.beginPath(); ctx.arc(lx + 9, ly, 9, 0, Math.PI * 2); ctx.stroke();
-  text(ctx, 'YOU ARE HERE', lx + 28, ly, 14, PALETTE.ink, 'left'); ly += 24;
+  ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 20, ly); ctx.stroke();
+  text(ctx, 'PATH TO NEXT ROOM', lx + 28, ly, 14, PALETTE.ink, 'left'); ly += 24;
   ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 4; ctx.setLineDash([7, 5]);
   ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 20, ly); ctx.stroke(); ctx.setLineDash([]);
   text(ctx, 'ROAD TAKEN', lx + 28, ly, 14, PALETTE.ink, 'left'); ly += 24;
+  ctx.strokeStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(lx + 9, ly, 9, 0, Math.PI * 2); ctx.stroke();
+  text(ctx, 'YOU ARE HERE', lx + 28, ly, 14, PALETTE.ink, 'left'); ly += 24;
   text(ctx, '✓', lx + 9, ly, 16, '#2fbf71', 'center', 800);
   text(ctx, 'CLEARED', lx + 28, ly, 14, PALETTE.ink, 'left'); ly += 24;
   ctx.fillStyle = ROOM_STYLE.shop.color;
