@@ -2,7 +2,7 @@
 // with a simple autopilot (block when the telegraphed damage beats current block, otherwise
 // hit the weakest enemy, powers early), so every frame is a moment a real run passes through
 // and the same seed always stages the same frame. Progression is monotonic: fresh fight →
-// cards spent → fight won, draft open → back on the map with the room cleared.
+// cards spent → fight won, draft open → back on the map two rooms deep, trail showing.
 import { SCREEN_COMBAT, SCREEN_MAP } from './world.js';
 
 function incomingDamage(world) {
@@ -74,7 +74,15 @@ export function stageShot(name, world) {
   let guard = 0;
   while (world.screen === SCREEN_COMBAT && guard < 60) { autopilotTurn(world); guard += 1; }
   if (name === 'map') {
+    // Two rooms deep, so the frame shows the visited trail and the next-room header.
     world.chooseReward(0);
+    const next = world.reachable()[0];
+    if (next) {
+      world.enterRoom(next);
+      guard = 0;
+      while (world.screen === SCREEN_COMBAT && guard < 60) { autopilotTurn(world); guard += 1; }
+      world.chooseReward(0);
+    }
     world.screen = SCREEN_MAP;
   }
   settle(world, 0.4);

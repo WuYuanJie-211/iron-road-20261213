@@ -73,6 +73,7 @@ export class World {
     })));
     this.atRow = -1;
     this.atIndex = 0;
+    this.path = []; // rooms entered, in order — the map draws this as the visited trail
     this.score = 0;
   }
 
@@ -96,6 +97,7 @@ export class World {
   enterRoom(room) {
     this.atRow = room.row;
     this.atIndex = room.index;
+    if (this.path[this.path.length - 1] !== room) this.path.push(room);
     for (const row of this.map) for (const r of row) r.current = r === room;
     if (room.kind === 'rest') {
       const healed = Math.min(16, this.player.maxHp - this.player.hp);
@@ -200,7 +202,7 @@ export class World {
       this.discard.push(card);
     } else if (card.kind === 'block') {
       this.player.block += card.blk;
-      this.addFloater(250, 300, `+${card.blk} BLOCK`, '#3e8ef7');
+      this.addFloater(250, 232, `+${card.blk} BLOCK`, '#3e8ef7');
       this.discard.push(card);
       ev |= EV_BLOCK;
     } else if (card.kind === 'skill') {
@@ -208,7 +210,7 @@ export class World {
       if (card.heal) {
         const healed = Math.min(card.heal, this.player.maxHp - this.player.hp);
         this.player.hp += healed;
-        this.addFloater(250, 300, `+${healed} HP`, '#2fbf71');
+        this.addFloater(250, 232, `+${healed} HP`, '#2fbf71');
         ev |= EV_HEAL;
       }
       this.discard.push(card);
@@ -216,7 +218,7 @@ export class World {
       this.player.strength += card.str ?? 0;
       if (card.blk) this.player.block += card.blk;
       this.powers.push(card);
-      this.addFloater(250, 260, `+${card.str} STRENGTH`, '#9b5de5');
+      this.addFloater(250, 232, `+${card.str} STRENGTH`, '#9b5de5');
       ev |= EV_BLOCK;
     }
     if (this.aliveEnemies().length === 0) ev |= this.winCombat();
@@ -229,7 +231,7 @@ export class World {
     const through = amount - blocked;
     enemy.hp -= through;
     enemy.flash = 0.35;
-    this.addFloater(enemy.x ?? 900, 250, through > 0 ? `-${through}` : 'BLOCKED', through > 0 ? '#ffd166' : '#aab4cc');
+    this.addFloater((enemy.x ?? 900) + 118, 292, through > 0 ? `-${through}` : 'BLOCKED', through > 0 ? '#ffd166' : '#aab4cc');
     if (enemy.hp <= 0) enemy.dead = true;
     return through;
   }
@@ -248,16 +250,16 @@ export class World {
           this.player.block -= blocked;
           const through = intent.dmg - blocked;
           this.player.hp -= through;
-          this.addFloater(250, 330, through > 0 ? `-${through}` : 'BLOCKED', through > 0 ? '#ff6b6b' : '#aab4cc');
+          this.addFloater(250, 232, through > 0 ? `-${through}` : 'BLOCKED', through > 0 ? '#ff6b6b' : '#aab4cc');
           ev |= EV_HIT;
           if (this.player.hp <= 0) return ev | this.loseRun();
         }
       } else if (intent.kind === 'blk') {
         enemy.block += intent.blk;
-        this.addFloater(enemy.x ?? 900, 220, `+${intent.blk} BLOCK`, '#3e8ef7');
+        this.addFloater((enemy.x ?? 900) + 118, 292, `+${intent.blk} BLOCK`, '#3e8ef7');
       } else if (intent.kind === 'buff') {
         enemy.strength += intent.str;
-        this.addFloater(enemy.x ?? 900, 220, `+${intent.str} STR`, '#ffc233');
+        this.addFloater((enemy.x ?? 900) + 118, 292, `+${intent.str} STR`, '#ffc233');
       }
       this.rollIntent(enemy);
     }
@@ -314,7 +316,10 @@ export class World {
   // ---------- cosmetic time ----------
 
   addFloater(x, y, text, color) {
-    this.floaters.push({ x, y, text, color, t: 0, life: 1.1 });
+    // Stack simultaneous floaters upward so they never print over each other or a sprite:
+    // anchors sit clear of the sprites (player head top ~261, enemy bodies end ~x+104).
+    const clash = this.floaters.filter((f) => Math.abs(f.x - x) < 90).length;
+    this.floaters.push({ x, y: y - clash * 36, text, color, t: 0, life: 1.1 });
   }
 
   /** Advance cosmetic timers only; rules never depend on dt. */

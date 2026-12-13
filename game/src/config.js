@@ -31,16 +31,16 @@ export const PLAYER = { maxHp: 62, energy: 3, draw: 5 };
  * Fields: id, name, cost, kind, dmg, blk, draw, heal, str (strength), text (one short line).
  */
 export const CARDS = {
-  strike: { id: 'strike', name: 'Strike', cost: 1, kind: 'attack', dmg: 7, text: 'Deal 7 damage.' },
-  jab: { id: 'jab', name: 'Jab', cost: 0, kind: 'attack', dmg: 4, text: 'Deal 4 damage.' },
-  heavy: { id: 'heavy', name: 'Heavy Blow', cost: 2, kind: 'attack', dmg: 15, text: 'Deal 15 damage.' },
-  cleave: { id: 'cleave', name: 'Cleave', cost: 2, kind: 'attack', dmg: 9, all: true, text: 'Deal 9 to ALL enemies.' },
-  guard: { id: 'guard', name: 'Guard', cost: 1, kind: 'block', blk: 8, text: 'Gain 8 Block.' },
-  ironwall: { id: 'ironwall', name: 'Iron Wall', cost: 2, kind: 'block', blk: 15, text: 'Gain 15 Block.' },
-  surge: { id: 'surge', name: 'Surge', cost: 1, kind: 'skill', draw: 2, text: 'Draw 2 cards.' },
-  mend: { id: 'mend', name: 'Mend', cost: 2, kind: 'skill', heal: 9, text: 'Heal 9 HP.' },
-  brand: { id: 'brand', name: 'Ember Brand', cost: 1, kind: 'power', str: 2, text: 'Gain 2 Strength.' },
-  anvil: { id: 'anvil', name: 'Anvil Heart', cost: 2, kind: 'power', str: 3, blk: 6, text: 'Gain 3 Strength, 6 Block.' },
+  strike: { id: 'strike', name: 'Strike', cost: 1, kind: 'attack', rarity: 'common', dmg: 7, text: 'Deal 7 damage.' },
+  jab: { id: 'jab', name: 'Jab', cost: 0, kind: 'attack', rarity: 'common', dmg: 4, text: 'Deal 4 damage.' },
+  heavy: { id: 'heavy', name: 'Heavy Blow', cost: 2, kind: 'attack', rarity: 'uncommon', dmg: 15, text: 'Deal 15 damage.' },
+  cleave: { id: 'cleave', name: 'Cleave', cost: 2, kind: 'attack', rarity: 'uncommon', dmg: 9, all: true, text: 'Deal 9 to ALL enemies.' },
+  guard: { id: 'guard', name: 'Guard', cost: 1, kind: 'block', rarity: 'common', blk: 8, text: 'Gain 8 Block.' },
+  ironwall: { id: 'ironwall', name: 'Iron Wall', cost: 2, kind: 'block', rarity: 'uncommon', blk: 15, text: 'Gain 15 Block.' },
+  surge: { id: 'surge', name: 'Surge', cost: 1, kind: 'skill', rarity: 'common', draw: 2, text: 'Draw 2 cards.' },
+  mend: { id: 'mend', name: 'Mend', cost: 2, kind: 'skill', rarity: 'uncommon', heal: 9, text: 'Heal 9 HP.' },
+  brand: { id: 'brand', name: 'Ember Brand', cost: 1, kind: 'power', rarity: 'rare', str: 2, text: 'Gain 2 Strength.' },
+  anvil: { id: 'anvil', name: 'Anvil Heart', cost: 2, kind: 'power', rarity: 'rare', str: 3, blk: 6, text: 'Gain 3 Strength, 6 Block.' },
 };
 
 /** The ten-card starting deck. */
