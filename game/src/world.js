@@ -331,7 +331,9 @@ export class World {
     this.roomsCleared += 1;
     if (room.kind === 'elite') this.elitesCleared += 1;
     if (room.kind === 'boss') return this.winRun();
-    this.lastEmbers = randInt(this.rng, 1, 3);
+    // Ember pay is fixed by room kind — fights 1, elites 2 — so shop prices
+    // (heal 1, remove/card 2) always read against known earnings.
+    this.lastEmbers = room.kind === 'elite' ? 2 : 1;
     this.embers += this.lastEmbers;
     this.rewardChoices = shuffle(this.rng, [...REWARD_POOL]).slice(0, 3).map(makeCard);
     this.screen = SCREEN_REWARD;

@@ -86,8 +86,9 @@ export const MAP_ROWS = [
 ];
 
 /** The ember shop: embers won in fights buy healing, deck thinning, or a random card.
- * Heal costs the single ember a first fight pays, so the room-2 shop is never a dead node. */
-export const SHOP_PRICES = { heal: 1, remove: 3, card: 3 };
+ * A fight pays 1 ember and an elite 2, so prices stay within a room or two of earnings:
+ * heal costs the single ember a first fight pays, so the room-2 shop is never a dead node. */
+export const SHOP_PRICES = { heal: 1, remove: 2, card: 2 };
 export const SHOP_HEAL = 20;
 
 /** Score weights for the run summary. */

@@ -266,13 +266,14 @@ function hpBar(ctx, x, y, w, hp, maxHp, block) {
 }
 
 function intentChip(ctx, x, y, intent) {
-  // Main number plus a plain-words sublabel, so "4×2" reads as two hits of 4 at a glance.
+  // Main number plus a plain-words sublabel that names the unit: "4×2" over
+  // "4 DMG · 2 HITS" can only read as two hits of 4 damage, never 8 total.
   const label = intent.kind === 'atk' ? `${intent.dmg}${intent.hits > 1 ? `×${intent.hits}` : ''}`
     : intent.kind === 'blk' ? `${intent.blk}` : `+${intent.str}`;
-  const sub = intent.kind === 'atk' ? `${intent.hits} HIT${intent.hits > 1 ? 'S' : ''}`
+  const sub = intent.kind === 'atk' ? (intent.hits > 1 ? `${intent.dmg} DMG · ${intent.hits} HITS` : 'DMG')
     : intent.kind === 'blk' ? 'BLOCK' : 'STRENGTH';
   const color = intent.kind === 'atk' ? PALETTE.intentAtk : intent.kind === 'blk' ? PALETTE.intentDef : PALETTE.intentBuff;
-  const w = 158; const h = 54;
+  const w = 172; const h = 54;
   ctx.fillStyle = '#10141f'; rr(ctx, x - w / 2, y - h / 2, w, h, 10); ctx.fill();
   ctx.strokeStyle = color; ctx.lineWidth = 3; rr(ctx, x - w / 2, y - h / 2, w, h, 10); ctx.stroke();
   // icon
@@ -363,7 +364,8 @@ function drawCard(ctx, card, x, y, w, h, opts = {}) {
     ctx.strokeStyle = 'rgba(255,194,51,0.95)'; ctx.lineWidth = 3;
     rr(ctx, x - 4, y - 4, w + 8, h + 8, 16); ctx.stroke();
   }
-  if (opts.dim) ctx.globalAlpha = 0.45;
+  // Dimmed cards are drawn fully opaque first, then washed grey below — drawing
+  // the whole card at low alpha would let the arena show through the card face.
   ctx.fillStyle = '#f4f1e6'; rr(ctx, x, y, w, h, 14); ctx.fill();
   // rarity frame: uncommon gets a steel inner line, rare a gold inner line
   if (card.rarity === 'uncommon') {
@@ -373,15 +375,19 @@ function drawCard(ctx, card, x, y, w, h, opts = {}) {
   }
   ctx.strokeStyle = opts.selected ? PALETTE.gold : '#10141f'; ctx.lineWidth = opts.selected ? 6 : 4;
   rr(ctx, x, y, w, h, 14); ctx.stroke();
-  // header band; the name keeps one font size on every card and squeezes horizontally to fit
+  // Header band; the name keeps one font size on every card and squeezes to fit
+  // the span between the cost orb and the band's right edge, keeping at least
+  // 8px of clear padding on both sides so long names never touch either.
   ctx.fillStyle = color; rr(ctx, x + 6, y + 6, w - 12, 40, 9); ctx.fill();
   const nameStr = card.name.toUpperCase();
   const nameSize = 17;
   ctx.font = `700 ${nameSize}px ${FONT}`;
   const nameW = ctx.measureText(nameStr).width;
-  const avail = w - 64;
+  const nameLeft = x + 52; // cost orb's right edge (x+24, r19) plus 9px
+  const nameRight = x + w - 14; // band's right edge minus 8px
+  const avail = nameRight - nameLeft - 16;
   ctx.save();
-  ctx.translate(x + w / 2 + 15, y + 27);
+  ctx.translate((nameLeft + nameRight) / 2, y + 27);
   if (nameW > avail) ctx.scale(avail / nameW, 1);
   text(ctx, nameStr, 0, 0, nameSize, '#ffffff');
   ctx.restore();
@@ -402,6 +408,18 @@ function drawCard(ctx, card, x, y, w, h, opts = {}) {
   text(ctx, String(big), x + w / 2, y + h * 0.56, Math.round(h * 0.23), color, 'center', 800);
   text(ctx, bigLabel, x + w / 2, y + h * 0.56 + h * 0.115, 13, '#5a6274');
   wrap(ctx, card.text, x + w / 2, y + h * 0.77, w - 24, 15, '#2c3345', 18);
+  // Unplayable wash: a solid grey veil clipped to the card face, composited over
+  // the opaque card — the card reads desaturated and spent, and no background
+  // can bleed through. The border is re-stroked so the card edge stays crisp.
+  if (opts.dim) {
+    ctx.save();
+    rr(ctx, x, y, w, h, 14); ctx.clip();
+    ctx.fillStyle = 'rgba(108,116,134,0.58)';
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+    ctx.strokeStyle = '#10141f'; ctx.lineWidth = 4;
+    rr(ctx, x, y, w, h, 14); ctx.stroke();
+  }
   // Footer at full strength even on dimmed cards: type label bottom-left, keyboard hint
   // as a keycap bottom-right — the key number must never read as a second stat.
   ctx.globalAlpha = 1;
@@ -652,15 +670,18 @@ function drawMap(ctx, world, ui) {
       const r = room.kind === 'boss' ? 40 : 36;
       ctx.fillStyle = room.cleared ? '#3a4358' : style.color;
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-      if (isNext && room.kind === 'shop') {
-        // Gold alone washes out on the orange shop node: gold outer ring, white inner ring.
+      if (isNext) {
+        // Every reachable next room wears the same double ring — gold outer,
+        // white inner — exactly as the legend's NEXT ROOM swatch draws it.
+        // (Gold alone washed out on the orange shop node; the pair reads on
+        // every node colour, so both choices carry it.)
         ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
       } else {
-        ctx.strokeStyle = room.current ? '#ffffff' : isNext ? PALETTE.gold : '#10141f';
-        ctx.lineWidth = room.current || isNext ? 6 : 4; ctx.stroke();
+        ctx.strokeStyle = room.current ? '#ffffff' : '#10141f';
+        ctx.lineWidth = room.current ? 6 : 4; ctx.stroke();
       }
       // Glyph up, label inside the node — sized to the chord so REST +16 never clips the rim.
       if (room.cleared) {
@@ -675,7 +696,7 @@ function drawMap(ctx, world, ui) {
       }
       // Price tag on the shop node, so embers read as spendable before you ever enter.
       if (room.kind === 'shop' && !room.cleared) {
-        const tag = `HEAL ◆${SHOP_PRICES.heal} · CARD ◆${SHOP_PRICES.card}`;
+        const tag = `HEAL ${SHOP_HEAL} HP ◆${SHOP_PRICES.heal} · CARD ◆${SHOP_PRICES.card}`;
         ctx.font = `700 13px ${FONT}`;
         const tw = ctx.measureText(tag).width + 22;
         ctx.fillStyle = '#10141f'; rr(ctx, x - r - 10 - tw, y - 13, tw, 26, 13); ctx.fill();
@@ -743,7 +764,7 @@ function drawReward(ctx, world, ui) {
   // Content block centred between the top bar and the floor band.
   text(ctx, 'ROOM CLEARED — ADD A CARD TO YOUR DECK', VIEW.width / 2, 150, 30, PALETTE.gold, 'center', 800);
   text(ctx, `HP ${world.player.hp}/${world.player.maxHp} · DECK ${world.deck.length} CARDS`, VIEW.width / 2, 188, 18, PALETTE.inkDim);
-  text(ctx, `+${emberLabel(world.lastEmbers)} · SHOP: HEAL ◆${SHOP_PRICES.heal} · REMOVE ◆${SHOP_PRICES.remove} · CARD ◆${SHOP_PRICES.card}`, VIEW.width / 2, 216, 18, PALETTE.gold, 'center', 800);
+  text(ctx, `+${emberLabel(world.lastEmbers)} · SHOP: HEAL ${SHOP_HEAL} HP ◆${SHOP_PRICES.heal} · REMOVE ◆${SHOP_PRICES.remove} · CARD ◆${SHOP_PRICES.card}`, VIEW.width / 2, 216, 18, PALETTE.gold, 'center', 800);
   const cw = 210; const ch = 292; const gap = 36;
   const totalW = 3 * cw + 2 * gap;
   const startX = VIEW.width / 2 - totalW / 2;
