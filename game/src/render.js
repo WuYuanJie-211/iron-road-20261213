@@ -531,7 +531,23 @@ function drawCombat(ctx, world, ui) {
 
   // enemies
   for (const e of world.enemies) {
-    if (e.dead) continue;
+    if (e.dead) {
+      // KO beat: the fallen enemy stays on stage greyed out under a DEFEATED label,
+      // HP bar empty, until the death beat ends and the reward screen takes over.
+      groundShadow(ctx, e.x, e.boss ? 110 : 80);
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      SPRITES[e.id](ctx, e.x, 345);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.35; ctx.fillStyle = '#8b93a7';
+      ctx.beginPath(); ctx.arc(e.x, 330, 84, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      textOutline(ctx, 'DEFEATED', e.x, 168, 24, '#ff6b6b');
+      text(ctx, e.name.toUpperCase(), e.x, 460, 16, PALETTE.inkDim);
+      hpBar(ctx, e.x, 472, 180, 0, e.maxHp, 0);
+      continue;
+    }
     const bob = Math.sin(world.time * 2 + e.uid) * 4;
     if (e.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(e.x, 330, 84, 0, Math.PI * 2); ctx.fill(); }
     groundShadow(ctx, e.x, e.boss ? 110 : 80);

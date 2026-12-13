@@ -61,6 +61,7 @@ export class World {
     this.floaters = [];
     this.banner = '';
     this.bannerT = 0;
+    this.winT = 0; // death beat: seconds left showing the KO before the reward screen
     this.rewardChoices = [];
     this.roomsCleared = 0;
     this.elitesCleared = 0;
@@ -167,6 +168,7 @@ export class World {
 
   startCombat(room) {
     this.inCombat = true;
+    this.winT = 0;
     this.floaters = [];
     this.banner = room.kind === 'boss' ? 'THE FURNACE KING' : 'FIGHT!';
     this.bannerT = 1.4;
@@ -236,6 +238,7 @@ export class World {
   }
 
   playCard(handIndex, target) {
+    if (this.winT > 0) return 0; // the fight is won; the KO beat is playing out
     const card = this.hand[handIndex];
     if (!card || card.cost > this.player.energy) return 0;
     this.hand.splice(handIndex, 1);
@@ -272,7 +275,9 @@ export class World {
       this.addFloater(250, 232, `+${card.str} STRENGTH`, '#9b5de5');
       ev |= EV_BLOCK;
     }
-    if (this.aliveEnemies().length === 0) ev |= this.winCombat();
+    // Last enemy down: hold the combat screen for a short death beat — greyed sprite,
+    // DEFEATED label, damage floaters still up — then step() hands over to winCombat.
+    if (this.aliveEnemies().length === 0 && this.winT <= 0) this.winT = 0.9;
     return ev;
   }
 
@@ -288,7 +293,7 @@ export class World {
   }
 
   endTurn() {
-    if (this.screen !== SCREEN_COMBAT) return 0;
+    if (this.screen !== SCREEN_COMBAT || this.winT > 0) return 0;
     this.discard.push(...this.hand);
     this.hand = [];
     this.selected = -1;
@@ -374,9 +379,13 @@ export class World {
     this.floaters.push({ x, y: y - clash * 36, text, color, t: 0, life: 1.1 });
   }
 
-  /** Advance cosmetic timers only; rules never depend on dt. */
+  /** Advance cosmetic timers; the one rule step() owns is ending the KO death beat. */
   step(dt) {
     this.time += dt;
+    if (this.winT > 0) {
+      this.winT -= dt;
+      if (this.winT <= 0) this.winCombat();
+    }
     if (this.bannerT > 0) this.bannerT -= dt;
     for (const f of this.floaters) f.t += dt;
     this.floaters = this.floaters.filter((f) => f.t < f.life);

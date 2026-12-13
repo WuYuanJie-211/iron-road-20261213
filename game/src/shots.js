@@ -42,6 +42,7 @@ function autopilotTurn(world) {
   let guard = 0;
   while (world.screen === SCREEN_COMBAT && autopilotPlay(world) && guard < 12) guard += 1;
   if (world.screen === SCREEN_COMBAT) world.endTurn();
+  settle(world, 1.0); // let a KO death beat finish so a won fight reaches the reward screen
 }
 
 function settle(world, seconds) {
@@ -61,10 +62,11 @@ export function stageShot(name, world) {
     return;
   }
   if (name === 'played') {
-    // Let the FIGHT! banner finish first (it lives 1.4s), then play the lethal setup:
-    // Heavy Blow (15) and Strike (7) spend all 3 energy and leave the 26-HP hound on
-    // 4 HP, with the 0-cost Jab still haloed in hand as the finisher. Freeze mid-flight
-    // so both damage floaters are still up.
+    // Let the FIGHT! banner finish first (it lives 1.4s), then play the full lethal
+    // line: Heavy Blow (15) + Strike (7) + Jab (4) = 26, exactly the hound's HP.
+    // Freeze inside the KO death beat: hound greyed out at 0/26 under DEFEATED,
+    // all three damage floaters stacked, 0/3 energy, 3 cards in discard, and the
+    // two 1-cost cards left in hand dimmed — every number on screen agrees.
     settle(world, 1.6);
     const playById = (id) => {
       const i = world.hand.findIndex((c) => c.id === id);
@@ -72,7 +74,8 @@ export function stageShot(name, world) {
     };
     playById('heavy');
     playById('strike');
-    settle(world, 0.22);
+    playById('jab');
+    settle(world, 0.35);
     return;
   }
   // reward and map both need the fight won first.
