@@ -590,10 +590,19 @@ function drawCombat(ctx, world, ui) {
   pile(ctx, 1085, ey, world.discard.length, 'DISCARD', '#5b6b8c');
 
   const btn = { x: 1130, y: 520, w: 126, h: 52 };
-  ctx.fillStyle = PALETTE.gold; rr(ctx, btn.x, btn.y, btn.w, btn.h, 12); ctx.fill();
-  ctx.strokeStyle = '#10141f'; ctx.lineWidth = 4; rr(ctx, btn.x, btn.y, btn.w, btn.h, 12); ctx.stroke();
-  text(ctx, 'END TURN', btn.x + btn.w / 2, btn.y + btn.h / 2 + 1, 19, '#10141f', 'center', 800);
-  ui.hotspots.push({ kind: 'endturn', ...btn });
+  if (world.winT > 0) {
+    // KO beat: the fight is won and input is locked, so the button becomes a
+    // cleared chip instead of implying the player must still end the turn.
+    const chip = { x: 1118, y: btn.y, w: 150, h: btn.h };
+    ctx.fillStyle = '#2fbf71'; rr(ctx, chip.x, chip.y, chip.w, chip.h, 12); ctx.fill();
+    ctx.strokeStyle = '#10141f'; ctx.lineWidth = 4; rr(ctx, chip.x, chip.y, chip.w, chip.h, 12); ctx.stroke();
+    text(ctx, 'ROOM CLEARED ✓', chip.x + chip.w / 2, chip.y + chip.h / 2 + 1, 13, '#10141f', 'center', 800);
+  } else {
+    ctx.fillStyle = PALETTE.gold; rr(ctx, btn.x, btn.y, btn.w, btn.h, 12); ctx.fill();
+    ctx.strokeStyle = '#10141f'; ctx.lineWidth = 4; rr(ctx, btn.x, btn.y, btn.w, btn.h, 12); ctx.stroke();
+    text(ctx, 'END TURN', btn.x + btn.w / 2, btn.y + btn.h / 2 + 1, 19, '#10141f', 'center', 800);
+    ui.hotspots.push({ kind: 'endturn', ...btn });
+  }
   text(ctx, `TURN ${world.turn}`, btn.x + btn.w / 2, btn.y - 20, 15, PALETTE.inkDim);
 
   // hand
